@@ -1,0 +1,20 @@
+############################################################
+# 3  NATURAL Ha  -  input: prepared.fit
+# Gentle hyperbolic stretch, red/gold Ha, dark neutral sky
+# Outputs: final_NaturalHa .fit (32-bit) .tif (16-bit) .png .jpg
+############################################################
+requires 1.4.0
+setext fit
+load prepared
+autostretch -2.8 0.10
+ght -D=1.2 -SP=0.08 -HP=0.85 -human
+satu 0.6 1.5
+denoise -mod=0.85
+# green removal must come after denoise: before it, clipped star cores
+# become white/green blotches
+rmgreen -nopreserve 0
+linstretch -BP=0.04
+save final_NaturalHa
+savetif final_NaturalHa
+savepng final_NaturalHa
+savejpg final_NaturalHa 100

@@ -1,0 +1,14 @@
+# Image data and Siril working files never go in the repo
+*.fit
+*.fits
+*.fts
+*.tif
+*.tiff
+*.png
+*.jpg
+*.seq
+*.lst
+process/
+lights_HO/
+dark/
+logs/

@@ -1,0 +1,31 @@
+############################################################
+# 1  STACK  -  DWARF 3 tele, duo-band (HO) filter
+# Run with Siril's working directory set to the project folder, which holds:
+#   dark\dark.fits      the DWARF's own tele dark for this exposure/gain
+#                       (CALI_FRAME\dark\cam_0\dark_exp_60..._gain_60...fits)
+#   lights_HO\*.fits    the light frames (no failed_ / stacked / thumbnail files)
+# Output: stacked_HO.fit
+#
+# Calibration: hot/cold pixel map from the dark (cosmetic correction only;
+# a single dark is not subtracted). No flats: the DWARF's flats do not say
+# which filter they belong to.
+############################################################
+requires 1.4.0
+setext fit
+set32bits
+
+# Bad pixel map from the dark
+cd dark
+load dark
+find_hot ../hotpix 3 5
+cd ..
+
+# Convert, calibrate + debayer, register, stack
+cd lights_HO
+convert HO -out=../process
+cd ../process
+calibrate HO_ -cc=bpm ../hotpix.lst -cfa -debayer -prefix=pp_
+register pp_HO_ -2pass
+seqapplyreg pp_HO_ -framing=min
+stack r_pp_HO_ rej w 3 3 -norm=addscale -output_norm -rgb_equal -weight=wfwhm -out=../stacked_HO
+cd ..

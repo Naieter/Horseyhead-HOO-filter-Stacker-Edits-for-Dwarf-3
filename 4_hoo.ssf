@@ -1,0 +1,18 @@
+############################################################
+# 4  HOO BICOLOR  -  inputs: Ha.fit, OIII.fit
+# Red = Ha, green = blue = OIII; channels balanced by an unlinked stretch
+# Outputs: final_HOO .fit (32-bit) .tif (16-bit) .png .jpg
+############################################################
+requires 1.4.0
+setext fit
+rgbcomp Ha OIII OIII -out=hoo_linear -nosum
+load hoo_linear
+autostretch -2.8 0.10
+ght -D=1.2 -SP=0.08 -HP=0.85 -human
+satu 0.7 1.5
+denoise -mod=0.85
+linstretch -BP=0.04
+save final_HOO
+savetif final_HOO
+savepng final_HOO
+savejpg final_HOO 100
