@@ -1,0 +1,16 @@
+############################################################
+# VIS 2  PREPARE (linear data)  -  input: stacked_VIS.fit
+# RBF gradient removal -> NL-Bayes denoise
+# -> Richardson-Lucy deconvolution with a PSF measured from the image's stars
+# Output: prepared_VIS.fit
+# No neural networks anywhere in this pipeline.
+############################################################
+requires 1.4.0
+setext fit
+set32bits
+load stacked_VIS
+subsky -rbf -samples=30 -tolerance=1.0 -smooth=0.5
+denoise -mod=1
+makepsf stars -sym
+rl -iters=10 -tv -alpha=3000
+save prepared_VIS

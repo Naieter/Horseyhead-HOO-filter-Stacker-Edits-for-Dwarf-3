@@ -1,0 +1,22 @@
+############################################################
+# VIS 3  NATURAL COLOUR  -  input: prepared_VIS.fit
+# Unlinked stretch (each channel to the same sky level, which neutralises the
+# sky colour without needing a plate solve or star catalogue, so it works
+# offline), gentle hyperbolic stretch, moderate saturation, dark sky.
+# Outputs: final_VIS .fit (32-bit) .tif (16-bit) .png .jpg
+############################################################
+requires 1.4.0
+setext fit
+load prepared_VIS
+autostretch -2.8 0.10
+ght -D=1.2 -SP=0.08 -HP=0.85 -human
+satu 1.0 1.5
+denoise -mod=0.85
+# green removal must come after denoise: before it, clipped star cores
+# become white/green blotches
+rmgreen -nopreserve 0
+linstretch -BP=0.04
+save final_VIS
+savetif final_VIS
+savepng final_VIS
+savejpg final_VIS 100

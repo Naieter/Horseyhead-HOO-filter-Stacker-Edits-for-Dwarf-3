@@ -1,11 +1,14 @@
 # Horseyhead HOO filter Stacker/Edits for Dwarf 3
 
-Siril scripts that turn DWARF 3 telephoto frames shot through the **duo-band (HO) filter** into two finished images:
+Siril scripts that turn DWARF 3 telephoto frames into finished images:
 
-- **Natural Ha**: red/gold hydrogen-alpha nebula with a dark, neutral sky
-- **HOO bicolor**: red = Ha, green and blue = OIII (classic red/teal)
+- **Duo-band (HO) filter** frames become two images:
+  - **Natural Ha**: red/gold hydrogen-alpha nebula with a dark, neutral sky
+  - **HOO bicolor**: red = Ha, green and blue = OIII (classic red/teal)
+- **VIS (broadband) filter** frames become one image:
+  - **Natural colour**: true-colour stars and nebula with a neutral sky
 
-They were built on the Horsehead Nebula (Barnard 33), 124 × 60 s at gain 60. They work on other duo-band targets too.
+They were built on the Horsehead Nebula (Barnard 33): 124 × 60 s HO frames and 73 × 60 s VIS frames at gain 60. They work on other targets too. Duo-band suits emission nebulae. VIS suits galaxies, star clusters and reflection nebulae.
 
 Everything runs in Siril, fully offline. **No neural networks** are used: no StarNet, no GraXpert AI and no Cosmic Clarity. Only classical tools: RBF gradient fitting, NL-Bayes denoising, Richardson-Lucy deconvolution, hyperbolic stretches and pixel math.
 
@@ -26,36 +29,42 @@ powershell -ExecutionPolicy Bypass -File .\process_dwarf.ps1 -Source "E:\Astrono
 
 The runner then:
 
-1. copies the HO light frames into `D:\Astro\Horsehead\lights_HO`, skipping the frames the DWARF itself marked `failed_`;
+1. sorts the light frames by the filter in their file names: HO frames go to `D:\Astro\Horsehead\lights_HO`, VIS frames to `lights_VIS`. It skips the frames the DWARF itself marked `failed_`;
 2. copies the DWARF's own tele dark for that exposure and gain from `CALI_FRAME\dark\cam_0` to `dark\dark.fits`;
-3. runs the four Siril scripts below in order.
+3. runs the Siril scripts below for each filter that has frames: four for HO, three for VIS.
 
 The results land in the project folder:
 
 | File | Use it for |
 |---|---|
-| `final_HOO.tif`, `final_NaturalHa.tif` | 16-bit masters for printing or further editing |
+| `final_HOO.tif`, `final_NaturalHa.tif` | 16-bit HO masters for printing or further editing |
+| `final_VIS.tif` | 16-bit VIS master |
 | `final_*.png` | lossless sharing |
 | `final_*.jpg` | quality-100 JPG for posting |
 | `final_*.fit` | 32-bit data for re-editing in Siril |
 
-To combine several nights, pass several folders separated by `;`. They must share the same exposure and gain:
+To combine several nights, pass several folders separated by `;`. They may mix HO and VIS sessions, but must share the same exposure and gain:
 `-Source "E:\Astronomy\DWARF_RAW_TELE_session1;E:\Astronomy\DWARF_RAW_TELE_session2"`
 
 Other options:
 
+- `-Filter HO` or `-Filter VIS` processes only that filter. The default, `Auto`, processes whatever it finds.
 - `-IncludeFailed` also uses the DWARF's `failed_` frames. Siril drops the ones it can't register, but trailed frames that do register will soften the stack, so check them first.
-- `-From 3` re-runs only the edits after you change a script.
+- `-From 3` re-runs only the edits after you change a script. `-From 2` restarts at the prepare step.
 - `-Dark <file>` sets the dark by hand.
 - `-Siril <path to siril-cli.exe>` points at Siril if it isn't installed in the default place.
 
-Tested end to end on the original Horsehead sessions: 189 frames in, 70 `failed_` skipped and 113 stacked. It took about 3 minutes on a 16-thread desktop; a laptop will be slower. Logs for each step are in `<Project>\logs`.
+Tested end to end on the original Horsehead sessions:
+
+- HO: 113 frames stacked; the DWARF's `failed_` frames were skipped.
+- VIS: 65 frames stacked.
+- Both filters in one run took about 5 minutes on a 16-thread desktop; a laptop will be slower. Logs for each step are in `<Project>\logs`.
 
 ## Using the scripts in the Siril window instead
 
-1. Make a project folder holding `dark\dark.fits` and `lights_HO\` with your HO `.fits` frames. Leave out `failed_*`, `stacked*` and the thumbnails.
+1. Make a project folder holding `dark\dark.fits`, plus `lights_HO\` with your HO `.fits` frames and/or `lights_VIS\` with your VIS frames. Leave out `failed_*`, `stacked*` and the thumbnails.
 2. In Siril, set that folder as the working directory (the house icon).
-3. Run each script in order: **Scripts → Script editor → Open → Run**. You can also add this folder under Preferences → Scripts so the scripts show up in the Scripts menu.
+3. Run each script in order: **Scripts → Script editor → Open → Run**. Run `1_` to `4_` for HO, and `VIS_1_` to `VIS_3_` for VIS. You can also add this folder under Preferences → Scripts so the scripts show up in the Scripts menu.
 
 From a terminal on any OS: `siril-cli -d <project folder> -s <full path to script>.ssf`
 
@@ -67,6 +76,11 @@ From a terminal on any OS: `siril-cli -d <project folder> -s <full path to scrip
 | `2_prepare.ssf` | `stacked_HO.fit` → `prepared.fit`, `Ha.fit`, `OIII.fit` | RBF background (gradient) removal, NL-Bayes denoise on the linear data, star-measured PSF + Richardson-Lucy deconvolution (10 iterations, total-variation regularised), split into Ha = red and OIII = (green + blue) / 2 |
 | `3_natural_ha.ssf` | `prepared.fit` → `final_NaturalHa.*` | Unlinked auto-stretch, generalised hyperbolic stretch, saturation, second denoise, green removal, black point |
 | `4_hoo.ssf` | `Ha.fit`, `OIII.fit` → `final_HOO.*` | R = Ha, G = B = OIII composition, then the same stretch / saturation / denoise / black point |
+| `VIS_1_stack.ssf` | `dark\`, `lights_VIS\` → `stacked_VIS.fit` | Same calibration, registration and stacking as `1_stack` |
+| `VIS_2_prepare.ssf` | `stacked_VIS.fit` → `prepared_VIS.fit` | RBF background removal, NL-Bayes denoise, Richardson-Lucy deconvolution (same settings as `2_prepare`) |
+| `VIS_3_color.ssf` | `prepared_VIS.fit` → `final_VIS.*` | Unlinked auto-stretch, which brings each colour channel to the same sky level, then hyperbolic stretch, saturation, second denoise, green removal, black point |
+
+**VIS colour balance without a plate solve.** Siril's photometric colour calibration (PCC/SPCC) needs a star catalogue, which is downloaded online unless you have installed one locally. Instead, the unlinked stretch makes the sky neutral grey and gives natural-looking star colours, and it works fully offline. If you are online and want catalogue-accurate colour, run SPCC on `prepared_VIS.fit` in the Siril window and save it over the same file. Then change `autostretch` in `VIS_3_color.ssf` to `autostretch -linked`, so the calibration is kept.
 
 ### Lessons that are baked into the order
 
@@ -81,8 +95,8 @@ The stretch adapts to each image: the auto-stretch measures the sky background. 
 
 - `autostretch -2.8 0.10`: the last number is the target sky brightness. Lower it for a darker sky.
 - `ght -D=1.2`: overall stretch strength.
-- `satu 0.6` / `satu 0.7`: colour saturation.
+- `satu 0.6` / `satu 0.7` / `satu 1.0` (Natural Ha / HOO / VIS): colour saturation.
 - `linstretch -BP=0.04`: black point. Raise it to crush the sky further.
 - `rl -iters=10`: deconvolution strength. Lower it if bright stars get dark rings.
 
-To reproduce the original Horsehead images exactly, use the same frame selection: all HO frames from the 2026-12-06 sessions, with the visibly trailed or doubled ones removed by hand. The runner's default of skipping the DWARF's `failed_` frames gives a very close result from slightly fewer frames.
+To reproduce the original Horsehead images exactly, use the same frame selection: all frames from the 2026-12-06 sessions, with the visibly trailed or doubled ones removed by hand. The runner's default of skipping the DWARF's `failed_` frames gives a very close result from slightly fewer frames.

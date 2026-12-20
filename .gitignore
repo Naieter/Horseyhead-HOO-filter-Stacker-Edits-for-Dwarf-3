@@ -9,6 +9,8 @@
 *.seq
 *.lst
 process/
+process_VIS/
 lights_HO/
+lights_VIS/
 dark/
 logs/
